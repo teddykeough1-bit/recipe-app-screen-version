@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Family Recipe Display</title>
     <style>
         :root {
@@ -53,6 +53,44 @@
             font-weight: 800;
             letter-spacing: -0.3px;
             white-space: nowrap;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex: 1;
+            justify-content: flex-end;
+        }
+
+        .global-timer-pill {
+            display: none;
+            align-items: center;
+            gap: 8px;
+            background: rgba(0, 0, 0, 0.22);
+            color: white;
+            padding: 7px 14px;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+            cursor: pointer;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+        }
+
+        .global-timer-pill.visible {
+            display: flex;
+        }
+
+        .global-timer-pill.finished {
+            background: #D32F2F;
+            animation: pulseAlarm 1s infinite;
+        }
+
+        @keyframes pulseAlarm {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.65; }
         }
 
         .search-bar {
@@ -355,6 +393,10 @@
             font-variant-numeric: tabular-nums;
         }
 
+        .timer-display.finished {
+            color: #D32F2F;
+        }
+
         .section-heading {
             font-size: 1rem;
             font-weight: 800;
@@ -369,6 +411,7 @@
             line-height: 1.55;
             color: var(--text-main);
             white-space: pre-line;
+            user-select: text;
         }
 
         .steps-text {
@@ -376,6 +419,7 @@
             line-height: 1.65;
             color: var(--text-main);
             white-space: pre-line;
+            user-select: text;
         }
 
         .modal-hero-img {
@@ -408,12 +452,44 @@
             justify-content: space-between;
             align-items: center;
             flex-shrink: 0;
+            gap: 12px;
         }
 
         .slide-counter {
             font-size: 1.15rem;
             font-weight: 800;
             color: var(--primary);
+        }
+
+        .cook-top-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .cook-timer-badge {
+            display: none;
+            align-items: center;
+            gap: 8px;
+            background: #FFF3E0;
+            color: #E65100;
+            border: 1px solid #FFE0B2;
+            padding: 9px 14px;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+            cursor: pointer;
+        }
+
+        .cook-timer-badge.visible {
+            display: flex;
+        }
+
+        .cook-timer-badge.finished {
+            background: #FFEBEE;
+            color: #C62828;
+            border-color: #FFCDD2;
         }
 
         .exit-cook-btn {
@@ -453,6 +529,7 @@
             line-height: 1.5;
             color: #111111;
             max-width: 860px;
+            user-select: text;
         }
 
         .cooking-nav-bar {
@@ -471,29 +548,73 @@
             cursor: pointer;
             color: white;
         }
+
+        .nav-slide-btn:disabled {
+            opacity: 0.45;
+            cursor: default;
+        }
+
+        /* NON-BLOCKING TIMER BANNER */
+        .timer-toast {
+            display: none;
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #222222;
+            color: #FFFFFF;
+            padding: 14px 22px;
+            border-radius: 14px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+            z-index: 11000;
+            align-items: center;
+            gap: 16px;
+            font-size: 1.1rem;
+            font-weight: 800;
+        }
+
+        .timer-toast.active {
+            display: flex;
+        }
+
+        .timer-toast-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-weight: 800;
+            cursor: pointer;
+        }
     </style>
 </head>
 <body>
 
     <header>
         <div class="header-title">Family Recipes</div>
-        <input type="text" id="searchInput" class="search-bar" placeholder="Search recipes or ingredients..." oninput="window.filterAndRenderRecipes()">
+        <div class="header-right">
+            <div id="globalTimerPill" class="global-timer-pill" title="Tap to dismiss alarm">⏱️ 00:00</div>
+            <input type="text" id="searchInput" class="search-bar" placeholder="Search recipes or ingredients...">
+        </div>
     </header>
 
     <div class="filter-bar" id="filterContainer">
-        <button class="filter-pill active" onclick="window.setFilter('all', this)">All</button>
-        <button class="filter-pill" onclick="window.setFilter('food', this)">Food</button>
-        <button class="filter-pill" onclick="window.setFilter('starters', this)">Starters</button>
-        <button class="filter-pill" onclick="window.setFilter('mains', this)">Mains</button>
-        <button class="filter-pill" onclick="window.setFilter('desserts', this)">Desserts</button>
-        <button class="filter-pill" onclick="window.setFilter('drinks', this)">Drinks</button>
-        <button class="filter-pill" onclick="window.setFilter('vegetarian', this)">Vegetarian</button>
-        <button class="filter-pill" onclick="window.setFilter('gluten-free', this)">Gluten-Free</button>
-        <button class="filter-pill" onclick="window.setFilter('quick', this)">Quick (&lt;30m)</button>
+        <button class="filter-pill active" data-filter="all">All</button>
+        <button class="filter-pill" data-filter="food">Food</button>
+        <button class="filter-pill" data-filter="starters">Starters</button>
+        <button class="filter-pill" data-filter="mains">Mains</button>
+        <button class="filter-pill" data-filter="desserts">Desserts</button>
+        <button class="filter-pill" data-filter="drinks">Drinks</button>
+        <button class="filter-pill" data-filter="vegetarian">Vegetarian</button>
+        <button class="filter-pill" data-filter="gluten-free">Gluten-Free</button>
+        <button class="filter-pill" data-filter="quick">Quick (&lt;30m)</button>
     </div>
 
     <div class="main-container">
-        <div class="recipe-grid" id="recipeGrid"></div>
+        <div class="recipe-grid" id="recipeGrid">
+            <p style="grid-column: 1 / -1; text-align:center; color:var(--text-muted); padding: 40px; font-size: 1.1rem;">Loading recipes...</p>
+        </div>
     </div>
 
     <!-- FULLSCREEN SPLIT-PANE RECIPE VIEWER -->
@@ -504,8 +625,8 @@
                 <div class="modal-header-title" id="modalTitle">Recipe Title</div>
             </div>
             <div class="modal-header-actions">
-                <button class="cook-mode-launch-btn" onclick="window.startCookingMode()">📖 Start Cooking Mode</button>
-                <button class="app-modal-close" onclick="window.closeAppModal()">&times;</button>
+                <button class="cook-mode-launch-btn" id="startCookModeBtn">📖 Start Cooking Mode</button>
+                <button class="app-modal-close" id="closeModalBtn" aria-label="Close recipe">&times;</button>
             </div>
         </div>
 
@@ -514,30 +635,30 @@
             <div class="modal-left-pane">
                 <div class="utility-box">
                     <div class="utility-title">Portion Scale & Units</div>
-                    <div class="btn-row" style="margin-bottom: 8px;">
-                        <button class="touch-chip active" onclick="window.scaleIngredients(1, this)">1x</button>
-                        <button class="touch-chip" onclick="window.scaleIngredients(2, this)">2x</button>
-                        <button class="touch-chip" onclick="window.scaleIngredients(4, this)">4x</button>
+                    <div class="btn-row" id="scaleBtnRow" style="margin-bottom: 8px;">
+                        <button class="touch-chip active" data-scale="1">1x</button>
+                        <button class="touch-chip" data-scale="2">2x</button>
+                        <button class="touch-chip" data-scale="4">4x</button>
                     </div>
-                    <div class="btn-row">
-                        <button class="touch-chip active" id="unitMetricBtn" onclick="window.toggleUnits('metric')">Metric (g/ml)</button>
-                        <button class="touch-chip" id="unitImperialBtn" onclick="window.toggleUnits('imperial')">Imperial (oz/cups)</button>
+                    <div class="btn-row" id="unitBtnRow">
+                        <button class="touch-chip active" id="unitMetricBtn" data-unit="metric">Metric (g/ml)</button>
+                        <button class="touch-chip" id="unitImperialBtn" data-unit="imperial">Imperial (oz/cups)</button>
                     </div>
                 </div>
 
                 <div class="utility-box">
                     <div class="utility-title">Kitchen Timer</div>
-                    <div class="btn-row">
-                        <button class="touch-chip" onclick="window.setKitchenTimer(5)">5m</button>
-                        <button class="touch-chip" onclick="window.setKitchenTimer(10)">10m</button>
-                        <button class="touch-chip" onclick="window.setKitchenTimer(15)">15m</button>
-                        <button class="touch-chip" onclick="window.setKitchenTimer(30)">30m</button>
+                    <div class="btn-row" id="timerPresetRow">
+                        <button class="touch-chip" data-mins="5">5m</button>
+                        <button class="touch-chip" data-mins="10">10m</button>
+                        <button class="touch-chip" data-mins="15">15m</button>
+                        <button class="touch-chip" data-mins="30">30m</button>
                     </div>
                     <div class="timer-row">
                         <div class="timer-display" id="timerDisplay">00:00</div>
                         <div class="btn-row">
-                            <button class="touch-chip" style="background:#E8F5E9; color:#2E7D32; border-color:#C8E6C9;" onclick="window.toggleTimer()">Start / Pause</button>
-                            <button class="touch-chip" onclick="window.resetTimer()">Reset</button>
+                            <button class="touch-chip" id="timerToggleBtn" style="background:#E8F5E9; color:#2E7D32; border-color:#C8E6C9;">Start / Pause</button>
+                            <button class="touch-chip" id="timerResetBtn">Reset</button>
                         </div>
                     </div>
                 </div>
@@ -559,15 +680,24 @@
     <div class="cooking-mode-overlay" id="cookingModeOverlay">
         <div class="cooking-top-bar">
             <span id="cookingSlideHeader" class="slide-counter">Slide 1</span>
-            <button class="exit-cook-btn" onclick="window.exitCookingMode()">Exit Cooking Mode</button>
+            <div class="cook-top-actions">
+                <div id="cookTimerBadge" class="cook-timer-badge" title="Tap to dismiss alarm">⏱️ 00:00</div>
+                <button class="exit-cook-btn" id="exitCookModeBtn">Exit Cooking Mode</button>
+            </div>
         </div>
 
         <div class="step-focus-card" id="stepFocusCard"></div>
 
         <div class="cooking-nav-bar">
-            <button class="nav-slide-btn" style="background:#555555;" onclick="window.navSlide(-1)">← Previous</button>
-            <button class="nav-slide-btn" style="background:var(--primary);" onclick="window.navSlide(1)">Next Slide →</button>
+            <button class="nav-slide-btn" id="prevSlideBtn" style="background:#555555;">← Previous</button>
+            <button class="nav-slide-btn" id="nextSlideBtn" style="background:var(--primary);">Next Slide →</button>
         </div>
+    </div>
+
+    <!-- NON-BLOCKING TIMER FINISHED TOAST -->
+    <div class="timer-toast" id="timerToast">
+        <span>⏱️ Kitchen Timer Finished!</span>
+        <button class="timer-toast-btn" id="dismissToastBtn">Dismiss</button>
     </div>
 
     <!-- Firebase SDK Modules -->
@@ -592,6 +722,7 @@
         let recipes = {};
         let currentFilter = 'all';
 
+        let currentRecipeKey = null;
         let currentModalRecipe = null;
         let originalModalIngredients = '';
         let originalModalDetails = '';
@@ -601,40 +732,79 @@
         let timerInterval = null;
         let timerSeconds = 0;
         let timerRunning = false;
+        let timerFinished = false;
 
         let slides = [];
         let currentSlideIdx = 0;
 
+        /* SAFE HTML ESCAPING */
+        function escapeHtml(value) {
+            return String(value ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function safeImageUrl(url) {
+            if (!url) return '';
+            const trimmed = String(url).trim();
+            if (/^(https?:\/\/|data:image\/)/i.test(trimmed)) {
+                return escapeHtml(trimmed);
+            }
+            return '';
+        }
+
+        function formatNumber(num) {
+            return Number.isInteger(num) ? num.toString() : num.toFixed(1).replace(/\.0$/, '');
+        }
+
+        /* LIVE FIREBASE SYNC */
         onValue(recipesRef, (snapshot) => {
             recipes = snapshot.val() || {};
-            window.filterAndRenderRecipes();
+            filterAndRenderRecipes();
+
+            // Keep open modal in sync if recipe is updated or deleted live
+            if (currentRecipeKey && document.getElementById('recipeModal').classList.contains('active')) {
+                const updated = recipes[currentRecipeKey];
+                if (!updated) {
+                    closeAppModal();
+                    exitCookingMode();
+                } else {
+                    syncOpenRecipeData(updated);
+                }
+            }
         });
 
-        window.setFilter = function(filterType, pillElement) {
+        /* FILTER & RENDER */
+        function setFilter(filterType, pillElement) {
             currentFilter = filterType;
-            document.querySelectorAll('.filter-pill').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('#filterContainer .filter-pill').forEach(el => el.classList.remove('active'));
             pillElement.classList.add('active');
-            window.filterAndRenderRecipes();
-        };
+            filterAndRenderRecipes();
+        }
 
-        window.filterAndRenderRecipes = function() {
+        function filterAndRenderRecipes() {
             const searchQuery = (document.getElementById('searchInput')?.value || '').toLowerCase();
             const grid = document.getElementById('recipeGrid');
             if (!grid) return;
 
             const filtered = Object.entries(recipes).filter(([key, recipe]) => {
+                if (!recipe || typeof recipe !== 'object') return false;
+                const category = (recipe.category || '').toLowerCase();
                 const matchesSearch = (recipe.title || '').toLowerCase().includes(searchQuery) ||
                                       (recipe.ingredients || '').toLowerCase().includes(searchQuery) ||
                                       (recipe.details || '').toLowerCase().includes(searchQuery);
 
                 if (!matchesSearch) return false;
                 if (currentFilter === 'all') return true;
-                if (currentFilter === 'food') return ['starters', 'mains', 'desserts'].includes(recipe.category);
-                if (currentFilter === 'vegetarian') return recipe.veg;
-                if (currentFilter === 'gluten-free') return recipe.gf;
-                if (currentFilter === 'quick') return recipe.quick;
+                if (currentFilter === 'food') return ['starters', 'mains', 'desserts'].includes(category);
+                if (currentFilter === 'vegetarian') return Boolean(recipe.veg);
+                if (currentFilter === 'gluten-free') return Boolean(recipe.gf);
+                if (currentFilter === 'quick') return Boolean(recipe.quick);
 
-                return recipe.category === currentFilter;
+                return category === currentFilter;
             });
 
             if (filtered.length === 0) {
@@ -642,108 +812,146 @@
                 return;
             }
 
-            grid.innerHTML = filtered.map(([key, recipe]) => `
-                <div class="recipe-card" onclick="window.openRecipeViewer('${key}')">
-                    <div class="card-top">
-                        ${recipe.image ? `<img src="${recipe.image}" class="recipe-thumb" alt="${recipe.title}">` : ''}
-                        <div class="card-info">
-                            <div class="recipe-tags">
-                                <span class="recipe-category">${recipe.category}</span>
-                                ${recipe.veg ? `<span class="tag-badge">Veg</span>` : ''}
-                                ${recipe.gf ? `<span class="tag-badge">GF</span>` : ''}
-                                ${recipe.quick ? `<span class="tag-badge">Quick</span>` : ''}
-                                ${recipe.timerMins ? `<span class="tag-badge" style="background:#FFF3E0; color:#E65100;">⏱️ ${recipe.timerMins}m</span>` : ''}
+            grid.innerHTML = filtered.map(([key, recipe]) => {
+                const imgSrc = safeImageUrl(recipe.image);
+                const categoryLabel = escapeHtml(recipe.category || 'Uncategorized');
+                const titleLabel = escapeHtml(recipe.title || 'Untitled Recipe');
+                const previewLabel = escapeHtml(recipe.ingredients || recipe.details || '');
+                const timerBadge = recipe.timerMins
+                    ? `<span class="tag-badge" style="background:#FFF3E0; color:#E65100;">⏱️ ${escapeHtml(recipe.timerMins)}m</span>`
+                    : '';
+
+                return `
+                    <div class="recipe-card" data-key="${escapeHtml(key)}">
+                        <div class="card-top">
+                            ${imgSrc ? `<img src="${imgSrc}" class="recipe-thumb" alt="${titleLabel}">` : ''}
+                            <div class="card-info">
+                                <div class="recipe-tags">
+                                    <span class="recipe-category">${categoryLabel}</span>
+                                    ${recipe.veg ? `<span class="tag-badge">Veg</span>` : ''}
+                                    ${recipe.gf ? `<span class="tag-badge">GF</span>` : ''}
+                                    ${recipe.quick ? `<span class="tag-badge">Quick</span>` : ''}
+                                    ${timerBadge}
+                                </div>
+                                <div class="recipe-title">${titleLabel}</div>
+                                <div class="recipe-preview">${previewLabel}</div>
                             </div>
-                            <div class="recipe-title">${recipe.title}</div>
-                            <div class="recipe-preview">${recipe.ingredients || recipe.details || ''}</div>
                         </div>
                     </div>
-                </div>
-            `).join('');
-        };
+                `;
+            }).join('');
+        }
 
-        window.openRecipeViewer = function(key) {
-            const recipe = recipes[key];
-            if (!recipe) return;
-
+        /* MODAL VIEWER */
+        function syncOpenRecipeData(recipe) {
             currentModalRecipe = recipe;
             originalModalIngredients = recipe.ingredients || '';
             originalModalDetails = recipe.details || '';
-            currentScale = 1;
-            currentUnitSystem = 'metric';
 
-            document.getElementById('modalCategory').innerText = recipe.category;
-            document.getElementById('modalTitle').innerText = recipe.title;
-            document.getElementById('modalIngredients').innerText = originalModalIngredients || 'No separate ingredients listed.';
-            document.getElementById('modalDetails').innerText = originalModalDetails || '';
+            document.getElementById('modalCategory').innerText = recipe.category || 'Uncategorized';
+            document.getElementById('modalTitle').innerText = recipe.title || 'Untitled Recipe';
 
             const modalImg = document.getElementById('modalImage');
-            if (recipe.image) {
-                modalImg.src = recipe.image;
+            const imgSrc = safeImageUrl(recipe.image);
+            if (imgSrc) {
+                modalImg.src = imgSrc;
                 modalImg.style.display = 'block';
             } else {
                 modalImg.style.display = 'none';
             }
 
-            if (recipe.timerMins) {
-                window.setKitchenTimer(recipe.timerMins);
-            } else {
-                window.resetTimer();
+            applyScaleAndUnits();
+        }
+
+        function openRecipeViewer(key) {
+            const recipe = recipes[key];
+            if (!recipe) return;
+
+            currentRecipeKey = key;
+            currentScale = 1;
+            currentUnitSystem = 'metric';
+
+            syncOpenRecipeData(recipe);
+
+            // Only preload the recipe's timer if no timer is currently running or finished
+            if (!timerRunning && !timerFinished) {
+                if (recipe.timerMins) {
+                    setKitchenTimer(Number(recipe.timerMins));
+                } else {
+                    resetTimer();
+                }
             }
 
-            const scaleBtns = document.querySelectorAll('.modal-left-pane .utility-box:first-child .btn-row:first-of-type .touch-chip');
-            scaleBtns.forEach((b, i) => b.classList.toggle('active', i === 0));
+            document.querySelectorAll('#scaleBtnRow .touch-chip').forEach(b => {
+                b.classList.toggle('active', Number(b.dataset.scale) === 1);
+            });
             document.getElementById('unitMetricBtn').classList.add('active');
             document.getElementById('unitImperialBtn').classList.remove('active');
 
             document.getElementById('recipeModal').classList.add('active');
-        };
-
-        window.closeAppModal = function() {
-            document.getElementById('recipeModal').classList.remove('active');
-        };
-
-        function applyScaleAndUnits() {
-            let ing = originalModalIngredients;
-            let det = originalModalDetails;
-
-            if (ing) {
-                ing = ing.replace(/(\d+(\.\d+)?)/g, (match) => {
-                    const scaled = parseFloat(match) * currentScale;
-                    return Number.isInteger(scaled) ? scaled.toString() : scaled.toFixed(1).replace(/\.0$/, '');
-                });
-                if (currentUnitSystem === 'imperial') {
-                    ing = ing.replace(/(\d+(\.\d+)?)\s*g\b/gi, (m, g) => `${(parseFloat(g) / 28.35).toFixed(1)} oz`);
-                    ing = ing.replace(/(\d+(\.\d+)?)\s*ml\b/gi, (m, ml) => `${(parseFloat(ml) / 240).toFixed(1)} cups`);
-                }
-                document.getElementById('modalIngredients').innerText = ing;
-            }
-
-            if (det) {
-                det = det.replace(/(\d+(\.\d+)?)/g, (match) => {
-                    const scaled = parseFloat(match) * currentScale;
-                    return Number.isInteger(scaled) ? scaled.toString() : scaled.toFixed(1).replace(/\.0$/, '');
-                });
-                document.getElementById('modalDetails').innerText = det;
-            }
         }
 
-        window.scaleIngredients = function(factor, element) {
+        function closeAppModal() {
+            currentRecipeKey = null;
+            document.getElementById('recipeModal').classList.remove('active');
+        }
+
+        /* SCALING & UNIT CONVERSION (ALWAYS FROM ORIGINAL SOURCE TEXT) */
+        function scaleAndConvertIngredients(rawText, scale, unitSystem) {
+            if (!rawText) return 'No separate ingredients listed.';
+
+            // Match quantities with optional units so we scale & convert cleanly in one pass
+            return rawText.replace(
+                /(\d+(?:\.\d+)?)\s*(kg|g|grams?|l|liters?|litres?|ml)?\b/gi,
+                (match, numStr, unit) => {
+                    const scaled = parseFloat(numStr) * scale;
+                    const u = (unit || '').toLowerCase();
+
+                    if (unitSystem === 'imperial' && u) {
+                        if (u === 'kg') {
+                            return `${formatNumber((scaled * 1000) / 28.35)} oz`;
+                        }
+                        if (u === 'g' || u === 'gram' || u === 'grams') {
+                            return `${formatNumber(scaled / 28.35)} oz`;
+                        }
+                        if (u === 'l' || u === 'liter' || u === 'liters' || u === 'litre' || u === 'litres') {
+                            return `${formatNumber((scaled * 1000) / 240)} cups`;
+                        }
+                        if (u === 'ml') {
+                            return `${formatNumber(scaled / 240)} cups`;
+                        }
+                    }
+
+                    const suffix = unit ? (match.includes(' ') ? ` ${unit}` : unit) : '';
+                    return `${formatNumber(scaled)}${suffix}`;
+                }
+            );
+        }
+
+        function applyScaleAndUnits() {
+            document.getElementById('modalIngredients').innerText =
+                scaleAndConvertIngredients(originalModalIngredients, currentScale, currentUnitSystem);
+
+            // Keep instructions unscaled so step numbers, oven temperatures, and cook times aren't corrupted
+            document.getElementById('modalDetails').innerText = originalModalDetails || '';
+        }
+
+        function scaleIngredients(factor, element) {
             currentScale = factor;
-            element.parentElement.querySelectorAll('.touch-chip').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('#scaleBtnRow .touch-chip').forEach(b => b.classList.remove('active'));
             element.classList.add('active');
             applyScaleAndUnits();
-        };
+        }
 
-        window.toggleUnits = function(system) {
+        function toggleUnits(system) {
             currentUnitSystem = system;
             document.getElementById('unitMetricBtn').classList.toggle('active', system === 'metric');
             document.getElementById('unitImperialBtn').classList.toggle('active', system === 'imperial');
             applyScaleAndUnits();
-        };
+        }
 
         /* SLIDE COOKING MODE */
-        window.startCookingMode = function() {
+        function startCookingMode() {
             if (!originalModalDetails) return;
             const rawLines = originalModalDetails.split('\n').filter(s => s.trim().length > 0);
             if (rawLines.length === 0) return;
@@ -751,85 +959,198 @@
             slides = [];
             rawLines.forEach((line, idx) => {
                 slides.push({ type: 'header', text: `Step ${idx + 1}` });
-                slides.push({ type: 'content', text: line, stepNum: idx + 1 });
+                slides.push({ type: 'content', text: line.trim(), stepNum: idx + 1 });
             });
 
             currentSlideIdx = 0;
             renderCookingSlide();
             document.getElementById('cookingModeOverlay').classList.add('active');
-        };
+        }
 
-        window.navSlide = function(dir) {
+        function navSlide(dir) {
             currentSlideIdx += dir;
             if (currentSlideIdx < 0) currentSlideIdx = 0;
             if (currentSlideIdx >= slides.length) currentSlideIdx = slides.length - 1;
             renderCookingSlide();
-        };
+        }
 
         function renderCookingSlide() {
             const card = document.getElementById('stepFocusCard');
             const current = slides[currentSlideIdx];
             document.getElementById('cookingSlideHeader').innerText = `Slide ${currentSlideIdx + 1} of ${slides.length}`;
+            document.getElementById('prevSlideBtn').disabled = currentSlideIdx === 0;
+            document.getElementById('nextSlideBtn').disabled = currentSlideIdx === slides.length - 1;
 
             if (current.type === 'header') {
-                card.innerHTML = `<div class="step-title-slide">${current.text}</div>`;
+                card.innerHTML = `<div class="step-title-slide">${escapeHtml(current.text)}</div>`;
             } else {
+                const timerMins = currentModalRecipe && Number(currentModalRecipe.timerMins);
                 card.innerHTML = `
                     <div style="font-size:1rem; font-weight:800; color:var(--text-muted); margin-bottom:14px; letter-spacing:0.5px;">STEP ${current.stepNum} INSTRUCTIONS</div>
-                    <div class="step-focus-text">${current.text}</div>
-                    ${currentModalRecipe && currentModalRecipe.timerMins ? `
-                        <button style="margin-top:24px; padding:12px 24px; font-size:1.05rem; font-weight:700; background:var(--primary); color:white; border:none; border-radius:10px; cursor:pointer;" onclick="window.setKitchenTimer(${currentModalRecipe.timerMins}); window.toggleTimer();">
-                            ⏱️ Start ${currentModalRecipe.timerMins}m Timer
+                    <div class="step-focus-text">${escapeHtml(current.text)}</div>
+                    ${timerMins ? `
+                        <button id="slideStartTimerBtn" data-mins="${timerMins}" style="margin-top:24px; padding:12px 24px; font-size:1.05rem; font-weight:700; background:var(--primary); color:white; border:none; border-radius:10px; cursor:pointer;">
+                            ⏱️ Start ${timerMins}m Timer
                         </button>
                     ` : ''}
                 `;
             }
         }
 
-        window.exitCookingMode = function() {
+        function exitCookingMode() {
             document.getElementById('cookingModeOverlay').classList.remove('active');
-        };
+        }
 
-        /* KITCHEN TIMER */
-        window.setKitchenTimer = function(minutes) {
+        /* KITCHEN TIMER (SYNCHRONIZED ACROSS HEADER, MODAL & COOKING MODE) */
+        function playChime() {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                const ctx = new AudioCtx();
+                [880, 1174.66].forEach((freq, i) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.value = freq;
+                    gain.gain.setValueAtTime(0.18, ctx.currentTime + i * 0.22);
+                    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.22 + 0.35);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(ctx.currentTime + i * 0.22);
+                    osc.stop(ctx.currentTime + i * 0.22 + 0.36);
+                });
+            } catch (_) {
+                // Ignore audio autoplay restrictions if any
+            }
+        }
+
+        function setKitchenTimer(minutes) {
             clearInterval(timerInterval);
             timerRunning = false;
-            timerSeconds = minutes * 60;
+            timerFinished = false;
+            timerSeconds = Math.max(0, Math.round(minutes * 60));
+            document.getElementById('timerToast').classList.remove('active');
             updateTimerDisplay();
-        };
+        }
 
-        window.toggleTimer = function() {
+        function toggleTimer() {
+            if (timerFinished) {
+                resetTimer();
+                return;
+            }
             if (timerRunning) {
                 clearInterval(timerInterval);
                 timerRunning = false;
+                updateTimerDisplay();
             } else {
                 if (timerSeconds <= 0) return;
                 timerRunning = true;
+                updateTimerDisplay();
                 timerInterval = setInterval(() => {
                     timerSeconds--;
-                    updateTimerDisplay();
                     if (timerSeconds <= 0) {
+                        timerSeconds = 0;
                         clearInterval(timerInterval);
                         timerRunning = false;
-                        alert("⏱️ Kitchen Timer Finished!");
+                        timerFinished = true;
+                        document.getElementById('timerToast').classList.add('active');
+                        playChime();
                     }
+                    updateTimerDisplay();
                 }, 1000);
             }
-        };
+        }
 
-        window.resetTimer = function() {
+        function resetTimer() {
             clearInterval(timerInterval);
             timerRunning = false;
+            timerFinished = false;
             timerSeconds = 0;
+            document.getElementById('timerToast').classList.remove('active');
             updateTimerDisplay();
-        };
+        }
 
         function updateTimerDisplay() {
             const mins = Math.floor(timerSeconds / 60);
             const secs = timerSeconds % 60;
-            document.getElementById('timerDisplay').innerText =
-                `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+            const formatted = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+
+            const modalDisplay = document.getElementById('timerDisplay');
+            const globalPill = document.getElementById('globalTimerPill');
+            const cookBadge = document.getElementById('cookTimerBadge');
+
+            modalDisplay.innerText = formatted;
+            modalDisplay.classList.toggle('finished', timerFinished);
+
+            const isActive = timerRunning || timerSeconds > 0 || timerFinished;
+            globalPill.classList.toggle('visible', isActive);
+            globalPill.classList.toggle('finished', timerFinished);
+            globalPill.innerText = timerFinished ? '⏱️ Done!' : `⏱️ ${formatted}`;
+
+            cookBadge.classList.toggle('visible', isActive);
+            cookBadge.classList.toggle('finished', timerFinished);
+            cookBadge.innerText = timerFinished ? '⏱️ Done!' : `⏱️ ${formatted}`;
         }
+
+        /* EVENT LISTENERS */
+        document.getElementById('searchInput').addEventListener('input', filterAndRenderRecipes);
+
+        document.getElementById('filterContainer').addEventListener('click', (e) => {
+            const pill = e.target.closest('.filter-pill');
+            if (pill) setFilter(pill.dataset.filter, pill);
+        });
+
+        document.getElementById('recipeGrid').addEventListener('click', (e) => {
+            const card = e.target.closest('.recipe-card');
+            if (card && card.dataset.key) {
+                openRecipeViewer(card.dataset.key);
+            }
+        });
+
+        document.getElementById('scaleBtnRow').addEventListener('click', (e) => {
+            const btn = e.target.closest('.touch-chip');
+            if (btn && btn.dataset.scale) {
+                scaleIngredients(Number(btn.dataset.scale), btn);
+            }
+        });
+
+        document.getElementById('unitBtnRow').addEventListener('click', (e) => {
+            const btn = e.target.closest('.touch-chip');
+            if (btn && btn.dataset.unit) {
+                toggleUnits(btn.dataset.unit);
+            }
+        });
+
+        document.getElementById('timerPresetRow').addEventListener('click', (e) => {
+            const btn = e.target.closest('.touch-chip');
+            if (btn && btn.dataset.mins) {
+                setKitchenTimer(Number(btn.dataset.mins));
+            }
+        });
+
+        document.getElementById('timerToggleBtn').addEventListener('click', toggleTimer);
+        document.getElementById('timerResetBtn').addEventListener('click', resetTimer);
+        document.getElementById('closeModalBtn').addEventListener('click', closeAppModal);
+        document.getElementById('startCookModeBtn').addEventListener('click', startCookingMode);
+        document.getElementById('exitCookModeBtn').addEventListener('click', exitCookingMode);
+        document.getElementById('prevSlideBtn').addEventListener('click', () => navSlide(-1));
+        document.getElementById('nextSlideBtn').addEventListener('click', () => navSlide(1));
+
+        document.getElementById('stepFocusCard').addEventListener('click', (e) => {
+            const btn = e.target.closest('#slideStartTimerBtn');
+            if (btn && btn.dataset.mins) {
+                setKitchenTimer(Number(btn.dataset.mins));
+                toggleTimer();
+            }
+        });
+
+        document.getElementById('dismissToastBtn').addEventListener('click', resetTimer);
+        document.getElementById('globalTimerPill').addEventListener('click', () => {
+            if (timerFinished) resetTimer();
+        });
+        document.getElementById('cookTimerBadge').addEventListener('click', () => {
+            if (timerFinished) resetTimer();
+        });
     </script>
 </body>
 </html>
